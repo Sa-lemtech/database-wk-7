@@ -1,0 +1,69 @@
+-- =================================================================
+-- Question 1: Achieving 1NF (First Normal Form)
+-- Task: Transform the conceptual ProductDetail table (OrderID, CustomerName, Products)
+-- where 'Products' is a multi-valued column (e.g., 'Laptop, Mouse') into 1NF.
+-- 1NF requires that each column holds atomic values, meaning each row must contain
+-- only one product per order.
+-- =================================================================
+
+WITH ProductDetail AS (
+    -- Simulating the original denormalized table structure
+    SELECT 101 AS OrderID, 'John Doe' AS CustomerName, 'Laptop, Mouse' AS Products
+    UNION ALL SELECT 102, 'Jane Smith', 'Tablet, Keyboard, Mouse'
+    UNION ALL SELECT 103, 'Emily Clark', 'Phone'
+)
+-- This query demonstrates the RESULT of the 1NF transformation.
+-- In a real-world scenario, the logic below would be replaced by dialect-specific
+-- unnesting functions (e.g., STRING_SPLIT, UNNEST, or recursive CTEs) to automatically
+-- split the 'Products' string into multiple rows.
+SELECT OrderID, CustomerName, 'Laptop' AS Product FROM ProductDetail WHERE OrderID = 101
+UNION ALL
+SELECT OrderID, CustomerName, 'Mouse' AS Product FROM ProductDetail WHERE OrderID = 101
+UNION ALL
+SELECT OrderID, CustomerName, 'Tablet' AS Product FROM ProductDetail WHERE OrderID = 102
+UNION ALL
+SELECT OrderID, CustomerName, 'Keyboard' AS Product FROM ProductDetail WHERE OrderID = 102
+UNION ALL
+SELECT OrderID, CustomerName, 'Mouse' AS Product FROM ProductDetail WHERE OrderID = 102
+UNION ALL
+SELECT OrderID, CustomerName, 'Phone' AS Product FROM ProductDetail WHERE OrderID = 103;
+
+
+-- =================================================================
+-- Question 2: Achieving 2NF (Second Normal Form)
+-- Task: Decompose the OrderDetails table (OrderID, CustomerName, Product, Quantity)
+-- to remove the partial dependency: CustomerName -> OrderID (CustomerName depends only on
+-- a part of the composite primary key (OrderID, Product)).
+-- 2NF is achieved by splitting the table into two, ensuring all non-key columns
+-- depend fully on the entire primary key.
+-- =================================================================
+
+WITH OrderDetails AS (
+    -- Simulating the original 1NF table (OrderID, CustomerName, Product, Quantity)
+    SELECT 101 AS OrderID, 'John Doe' AS CustomerName, 'Laptop' AS Product, 2 AS Quantity
+    UNION ALL SELECT 101, 'John Doe', 'Mouse', 1
+    UNION ALL SELECT 102, 'Jane Smith', 'Tablet', 3
+    UNION ALL SELECT 102, 'Jane Smith', 'Keyboard', 1
+    UNION ALL SELECT 102, 'Jane Smith', 'Mouse', 2
+    UNION ALL SELECT 103, 'Emily Clark', 'Phone', 1
+)
+
+-- Decomposition into two tables (represented by two SELECT queries):
+
+-- Resulting Table A: Orders (Primary Key: OrderID)
+-- This table stores order header information (CustomerName now depends fully on OrderID).
+SELECT DISTINCT
+    OrderID,
+    CustomerName
+FROM
+    OrderDetails;
+
+
+-- Resulting Table B: OrderItems (Primary Key: (OrderID, Product))
+-- This table stores line-item details (Quantity now depends fully on the composite key).
+SELECT
+    OrderID,
+    Product,
+    Quantity
+FROM
+    OrderDetails;
